@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Secure Data Lab</title>
+<style>
+:root{--bg:#0e1124;--card:#171b36;--line:#2a2f57;--tx:#e8eaff;--mut:#8f95c4;--a:#7c6cff;--b:#27d3c3;--bad:#ff6b81;--ok:#3ddc97}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 600px at 10% -10%,#25205a55,transparent),var(--bg);color:var(--tx);font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif}
+header{padding:28px 32px 8px}h1{margin:0;font-size:26px;background:linear-gradient(90deg,var(--a),var(--b));-webkit-background-clip:text;color:transparent}
+header p{margin:4px 0 0;color:var(--mut)}
+.tabs{display:flex;gap:8px;padding:12px 32px}.tab{padding:9px 18px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--mut);cursor:pointer;font-size:14px}
+.tab.on{background:linear-gradient(135deg,var(--a),#5a4bd8);color:#fff;border-color:transparent}
+main{display:grid;grid-template-columns:minmax(320px,1fr) minmax(320px,1.2fr);gap:18px;padding:8px 32px 40px}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+h3{margin:0 0 12px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+label{display:block;font-size:12px;color:var(--mut);margin:12px 0 4px}
+textarea,input,select{width:100%;background:#0f1330;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:10px 12px;font:inherit;outline:none}
+textarea{min-height:110px;resize:vertical}textarea:focus,input:focus,select:focus{border-color:var(--a)}
+.row{display:flex;gap:10px}.row>*{flex:1}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button.b{padding:9px 15px;border-radius:10px;border:1px solid var(--line);background:#20254a;color:var(--tx);cursor:pointer;font-size:14px;transition:.15s}
+button.b:hover:not(:disabled){border-color:var(--a);transform:translateY(-1px)}button.b:disabled{opacity:.3;cursor:not-allowed}
+button.p{background:linear-gradient(135deg,var(--a),#5a4bd8);border:none}button.g{background:linear-gradient(135deg,#17a99b,var(--b));color:#06201d;border:none;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;align-items:center}
+.chip{background:#20254a;border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 12px;font-size:13px}.chip i{color:var(--b);font-style:normal}
+.chip button{background:none;border:none;color:var(--mut);cursor:pointer;font-size:15px}.arrow{color:var(--mut)}
+.step{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:#12163380}
+.step b{color:var(--b)}.step small{color:var(--mut)}
+pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-all;background:#0b0e22;border-radius:8px;padding:8px 10px;font:12.5px/1.45 ui-monospace,Consolas,monospace;max-height:160px;overflow:auto}
+.kv{font-size:13px;margin-top:6px}.kv span{color:var(--mut)}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.err{border:1px solid var(--bad);background:#ff6b8118;color:#ffc2cc;border-radius:12px;padding:12px}
+.final{border-color:var(--a);box-shadow:0 0 0 1px #7c6cff44}
+.bar{height:8px;border-radius:99px;background:#0b0e22;overflow:hidden;margin-top:12px}.bar div{height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b));transition:width .2s}
+.sw{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);margin-top:12px}.sw input{width:auto}
+.hide{display:none!important}
+</style></head><body>
+<header><h1>🔐 Secure Data Lab</h1><p>SDES · DES · RSA · Diffie-Hellman · MD5 · SHA-1 · DSS · Vigenère · Pipelines · Files</p></header>
+<div class="tabs"><button class="tab on" data-t="text">Text Lab</button><button class="tab" data-t="file">File Lab</button></div>
+
+<main id="text">
+ <section class="card">
+  <h3>Input</h3>
+  <textarea id="inp" placeholder="Type plain text, a number, or ciphertext (hex) …">Hello Lab</textarea>
+  <div class="row"><div><label>Input format</label><select id="fmt"><option value="text">Text</option><option value="hex">Hex</option></select></div>
+  <div><label>DES mode</label><select id="dm"><option>ECB</option><option>CBC</option></select></div></div>
+  <label>Mode &amp; Algorithm</label>
+  <select id="alg"></select>
+
+  <div id="single">
+   <label>Key / parameters <span id="hint"></span></label>
+   <input id="key" autocomplete="off">
+   <div class="btns">
+    <button class="b g" id="gen">⚙ Generate keys</button>
+    <button class="b p" data-a="encrypt">Encrypt</button><button class="b p" data-a="decrypt">Decrypt</button>
+    <button class="b" data-a="hash">Hash</button><button class="b" data-a="sign">Sign</button><button class="b" data-a="verify">Verify</button>
+   </div>
+   <div id="keyinfo"></div>
+  </div>
+
+  <div id="pipe" class="hide">
+   <label>Preset</label><select id="preset"><option value="">— choose a ready pipeline —</option></select>
+   <label>Add a step</label>
+   <div class="row"><select id="pa"></select><select id="pact"></select></div>
+   <input id="pkey" placeholder="key / params (optional)" style="margin-top:8px">
+   <div class="btns"><button class="b" id="add">+ Add step</button><button class="b" id="clear">Clear</button></div>
+   <div class="chips" id="chips"></div>
+   <div class="btns"><button class="b g" id="runp">▶ Run Pipeline</button></div>
+  </div>
+  <label class="sw"><input type="checkbox" id="viz" checked> Show step-by-step intermediate outputs</label>
+ </section>
+ <section class="card"><h3>Output</h3><div id="out"><span style="color:var(--mut)">Results appear here.</span></div></section>
+</main>
+
+<main id="file" class="hide">
+ <section class="card">
+  <h3>File</h3>
+  <label>Choose file (.txt, .pdf, .png, .docx … any binary works) / encrypted package</label>
+  <input type="file" id="ff">
+  <div class="row"><div><label>Algorithm</label><select id="fmode"><option value="des">DES-CBC</option><option value="hybrid">Hybrid RSA + DES</option></select></div>
+  <div><label>Integrity</label><select id="fint"><option value="sha1">SHA-1 hash</option><option value="md5">MD5 hash</option><option value="dss">DSS signature</option><option value="none">None</option></select></div></div>
+  <label id="fklabel">Key</label><input id="fkey" autocomplete="off">
+  <div class="btns"><button class="b p" id="fenc">🔒 Encrypt &amp; download</button><button class="b p" id="fdec">🔓 Decrypt &amp; save</button><button class="b g" id="frsa">⚙ Generate RSA keys</button></div>
+  <div class="bar"><div id="bar"></div></div>
+ </section>
+ <section class="card"><h3>Status</h3><div id="fout"><span style="color:var(--mut)">Waiting for a file.</span></div></section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const ACT={SDES:['encrypt','decrypt'],DES:['encrypt','decrypt'],RSA:['encrypt','decrypt'],Vigenere:['encrypt','decrypt'],DH:['exchange'],MD5:['hash','verify'],SHA1:['hash','verify'],DSS:['sign','verify']};
+const HINT={SDES:'10-bit, e.g. 1010000010',DES:'8 chars or 16 hex digits',RSA:'p,q (blank = stored/random)',DH:'P,G,a,b e.g. 23,9,4,3',MD5:'verify: expected digest',SHA1:'verify: expected digest',DSS:'verify: r,s (blank = last)',Vigenere:'letters, e.g. LEMON'};
+const GEN=['SDES','DES','RSA','DH','DSS'];
+const PRE={'Encrypt → Hash (DES + SHA-1)':[['DES','encrypt','SecretK1'],['SHA1','hash','']],
+ 'Hash + Sign (SHA-1 + DSS)':[['SHA1','hash',''],['DSS','sign','']],
+ 'DH key exchange → DES key → Encrypt':[['DH','exchange','23,9,4,3'],['DES','encrypt','']],
+ 'Round trip (Vigenère → DES → back)':[['Vigenere','encrypt','LEMON'],['DES','encrypt','SecretK1'],['DES','decrypt','SecretK1'],['Vigenere','decrypt','LEMON']]};
+let steps=[];
+Object.keys(ACT).forEach(a=>{$('alg').add(new Option(a==='Vigenere'?'Vigenère (external)':a,a));$('pa').add(new Option(a,a))});
+$('alg').add(new Option('⛓ Pipeline / Chain Builder','PIPE'));
+Object.keys(PRE).forEach(k=>$('preset').add(new Option(k,k)));
+
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));$('text').classList.toggle('hide',t.dataset.t!=='text');$('file').classList.toggle('hide',t.dataset.t!=='file')});
+function sync(){const a=$('alg').value,pipe=a==='PIPE';$('single').classList.toggle('hide',pipe);$('pipe').classList.toggle('hide',!pipe);
+ if(!pipe){$('hint').textContent='— '+HINT[a];$('keyinfo').innerHTML='';
+  document.querySelectorAll('[data-a]').forEach(b=>b.disabled=!ACT[a].includes(b.dataset.a));$('gen').disabled=!GEN.includes(a)}}
+$('alg').onchange=sync;sync();
+function syncP(){$('pact').innerHTML='';ACT[$('pa').value].forEach(x=>$('pact').add(new Option(x,x)))}$('pa').onchange=syncP;syncP();
+function chips(){$('chips').innerHTML=steps.length?steps.map((s,i)=>`<span class="chip">${i+1}. ${s.alg} <i>${s.action}</i><button onclick="steps.splice(${i},1);chips()">✕</button></span>`).join('<span class="arrow">→</span>'):'<span style="color:var(--mut)">No steps yet.</span>'}chips();
+$('add').onclick=()=>{steps.push({alg:$('pa').value,action:$('pact').value,key:$('pkey').value});chips()};
+$('clear').onclick=()=>{steps=[];chips()};
+$('preset').onchange=()=>{const p=PRE[$('preset').value];if(p){steps=p.map(([alg,action,key])=>({alg,action,key}));chips()}};
+
+async function post(url,body){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json()}
+const kv=m=>Object.entries(m||{}).map(([k,v])=>`<div class="kv"><span>${esc(k)}:</span> <b class="${v==='True'?'ok':v==='False'?'bad':''}">${esc(v)}</b></div>`).join('');
+function render(j){if(!j.ok){$('out').innerHTML=`<div class="err">⚠ ${esc(j.error)}</div>`;return}
+ const card=(t,x,cls)=>`<div class="step ${cls||''}"><b>${esc(t.step)}</b>${t.text!==null?`<pre>${esc(t.text)}</pre>`:''}<small>hex</small><pre>${t.hex||'(empty)'}</pre>${kv(t.meta)}</div>`;
+ const f=j.trace[j.trace.length-1],all={};j.trace.forEach(t=>Object.assign(all,t.meta));
+ let h=`<div class="step final"><b>Final result</b>${f.text!==null?`<pre>${esc(f.text)}</pre>`:''}<small>hex</small><pre>${f.hex||'(empty)'}</pre>${kv(all)}</div>`;
+ if($('viz').checked&&j.trace.length>1)h+=j.trace.map((t,i)=>card({...t,step:`Stage ${i+1}: ${t.step}`})).join('');
+ $('out').innerHTML=h}
+const run=s=>post('/api/run',{input:$('inp').value,fmt:$('fmt').value,des_mode:$('dm').value,steps:s}).then(render);
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>run([{alg:$('alg').value,action:b.dataset.a,key:$('key').value}]));
+$('runp').onclick=()=>run(steps);
+$('gen').onclick=async()=>{const a=$('alg').value,j=await post('/api/keys',{alg:a,key:$('key').value});
+ if(!j.ok){$('keyinfo').innerHTML=`<div class="err">⚠ ${esc(j.error)}</div>`;return}
+ if(j.fill)$('key').value=j.fill;$('keyinfo').innerHTML='<div class="step" style="margin-top:12px">'+kv(j.info)+'</div>'};
+
+// ---------- File Lab ----------
+const bar=p=>$('bar').style.width=p+'%';
+function post2(url,fd,cb){const x=new XMLHttpRequest();x.open('POST',url);x.upload.onprogress=e=>e.lengthComputable&&bar(e.loaded/e.total*60);
+ x.onload=()=>{bar(100);cb(JSON.parse(x.responseText))};x.onerror=()=>{bar(0);cb({ok:false,error:'Server not reachable'})};x.send(fd)}
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+const fshow=(h)=>$('fout').innerHTML=h;
+function fd(){const f=$('ff').files[0];if(!f){fshow('<div class="err">⚠ Choose a file first.</div>');return null}
+ const d=new FormData();d.append('file',f);d.append('mode',$('fmode').value);d.append('integrity',$('fint').value);d.append('key',$('fkey').value);bar(5);return d}
+$('fmode').onchange=()=>$('fklabel').textContent=$('fmode').value==='hybrid'?'RSA key — encrypt: n,e · decrypt: n,d (blank = keys generated this session)':'DES key (blank on encrypt = random key)';$('fmode').onchange();
+$('fenc').onclick=()=>{const d=fd();if(!d)return;post2('/api/file/encrypt',d,j=>{if(!j.ok){bar(0);return fshow(`<div class="err">⚠ ${esc(j.error)}</div>`)}
+ save(new Blob([JSON.stringify(j.package,null,1)],{type:'application/json'}),j.package.filename+'.enc');
+ fshow(`<div class="step final"><b class="ok">✔ Encrypted — package downloaded</b><div class="kv"><span>file:</span> ${esc(j.package.filename)}.enc (ciphertext + encrypted session key + integrity data)</div>${kv(j.info)}</div>`)})};
+$('fdec').onclick=()=>{const d=fd();if(!d)return;post2('/api/file/decrypt',d,j=>{if(!j.ok){bar(0);return fshow(`<div class="err">⚠ ${esc(j.error)}</div>`)}
+ const b=atob(j.data),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);save(new Blob([u]),j.filename);
+ fshow(`<div class="step final"><b class="ok">✔ Decrypted — saved as ${esc(j.filename)}</b>${j.notes.map(n=>`<div class="kv ok">${esc(n)}</div>`).join('')}</div>`)})};
+$('frsa').onclick=async()=>{const j=await post('/api/keys',{alg:'RSA',key:''});$('fkey').value='';fshow('<div class="step"><b>RSA keys (kept on the server for this session)</b>'+kv(j.info)+'<div class="kv"><span>Public:</span> n,e · <span>Private:</span> n,d</div></div>')};
+</script></body></html>
